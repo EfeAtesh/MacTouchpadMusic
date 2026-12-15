@@ -19,11 +19,8 @@ struct Position: Equatable {
 }
 
 enum Keyboard {
-    static let keys = Array("asdfghjkl;zxcvbnmöç.")
     static let pitches = Position.pitches + Position.pitches.map { $0 - 12 }
-    static func index(_ key: Character) -> Int? {
-        keys.firstIndex(of: key == "ş" ? ";" : key)
-    }
+
 }
 
 enum Tuning {
@@ -52,21 +49,32 @@ enum Tuning {
 }
 
 enum Notation: String, CaseIterable {
-    case letters, solfege, german, midi
+    case letters, solfege, german, jianpu, sargam, japanese, korean, cyrillic, arabic, persian, midi
 
     private var names: [String] {
         switch self {
         case .letters: return ["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"]
         case .solfege: return ["Do","Do♯","Re","Re♯","Mi","Fa","Fa♯","Sol","Sol♯","La","La♯","Si"]
         case .german: return ["C","Cis","D","Dis","E","F","Fis","G","Gis","A","B","H"]
+        case .jianpu: return ["1","♯1","2","♯2","3","4","♯4","5","♯5","6","♯6","7"]
+        case .sargam: return ["Sa","re","Re","ga","Ga","ma","Ma","Pa","dha","Dha","ni","Ni"]
+        case .japanese: return ["ハ","嬰ハ","ニ","嬰ニ","ホ","ヘ","嬰ヘ","ト","嬰ト","イ","嬰イ","ロ"]
+        case .korean: return ["다","다♯","라","라♯","마","바","바♯","사","사♯","가","가♯","나"]
+        case .cyrillic: return ["До","До♯","Ре","Ре♯","Ми","Фа","Фа♯","Соль","Соль♯","Ля","Ля♯","Си"]
+        case .arabic: return ["دو","دو♯","ري","ري♯","مي","فا","فا♯","صول","صول♯","لا","لا♯","سي"]
+        case .persian: return ["دو","دو♯","ر","ر♯","می","فا","فا♯","سل","سل♯","لا","لا♯","سی"]
         case .midi: return []
         }
     }
 
-    func label(_ pitch: UInt8, middleC: Int = 4) -> String {
+    func label(_ pitch: UInt8, middleC: Int = 4, root: Int = 0) -> String {
         if self == .midi { return String(pitch) }
-        let n = Int(pitch)
-        return names[n % 12] + String(n / 12 - 5 + middleC)
+        let n = Int(pitch) - ((self == .jianpu || self == .sargam) ? root : 0)
+        if self == .jianpu {
+            let octave = n / 12 - 5
+            return names[(n+12)%12] + String(repeating: octave >= 0 ? "\u{0307}" : "\u{0323}",count:abs(octave))
+        }
+        return names[(n+12) % 12] + String(n / 12 - 5 + middleC)
     }
 
     func title(_ language: Language) -> String {
@@ -74,6 +82,13 @@ enum Notation: String, CaseIterable {
         case .letters: return language.text("Letters (C D E)", "Harfler (C D E)")
         case .solfege: return "Do Re Mi"
         case .german: return language.text("German (H)", "Alman (H)")
+        case .jianpu: return "简谱 · Jianpu"
+        case .sargam: return "सरगम · Sargam"
+        case .japanese: return "日本語 · ハニホ"
+        case .korean: return "한국어 · 다라마"
+        case .cyrillic: return "До Ре Ми"
+        case .arabic: return "العربية · دو ري مي"
+        case .persian: return "فارسی · دو ر می"
         case .midi: return language.text("MIDI numbers", "MIDI numaraları")
         }
     }
