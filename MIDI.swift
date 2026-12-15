@@ -21,12 +21,24 @@ struct Take {
         track += bytes.reversed()
     }
 
+    private var wheel = 8192
+
+    // Pitch bend range on the receiving instrument is ±2 semitones.
+    mutating func bend(_ semitones: Double, at time: Double) {
+        let value = min(16383,max(0,8192 + Int((semitones * 4096).rounded())))
+        guard held != nil, value != wheel else { return }
+        delta(max(lastTick, Int(((time - start) * 960).rounded())))
+        track += [0xe0, UInt8(value & 127), UInt8(value >> 7)]
+        wheel = value
+    }
+
     mutating func change(_ pitch: UInt8?, velocity: UInt8, at time: Double) {
         guard pitch != held else { return }
         let tick = max(lastTick, Int(((time - start) * 960).rounded()))
         if let held {
             delta(max(lastTick + 1, tick))
             track += [0x80, held, 0]
+            bend(0, at: time)
         }
         if let pitch {
             delta(max(lastTick, tick))

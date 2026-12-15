@@ -2,4 +2,4 @@
 set -eu
 cd "$(dirname "$0")"
 ./build.sh
-exec ./build/Tını.app/Contents/MacOS/Tini
+exec ./build/Timbre.app/Contents/MacOS/Timbre
